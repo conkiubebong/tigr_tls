@@ -65,6 +65,7 @@ pump(cl, sv)
 c.check("alpn client", cl.alpn_protocol() == "http/1.1")
 c.check("alpn server", sv.alpn_protocol() == "http/1.1")
 c.check("sni on server", sv.server_name() == "localhost")
+c.check("sni on client", cl.server_name() == "localhost")
 
 sc = server_config("server_p256", "server_p256", 56)
 sc.alpn = ["h2"]

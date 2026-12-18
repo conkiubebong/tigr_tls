@@ -17,11 +17,24 @@ class Connection:
 
     `feed` returns False once the connection has failed: `error_message()` says why and the
     fatal alert for the peer is already in the output. All other state is read through methods."""
-    def __init__(self, is_client: bool, c: Conn, cx: ClientCtx, sx: ServerCtx):
+    def __init__(self, is_client: bool, c: Conn, cx: ClientCtx | None, sx: ServerCtx | None):
         self.is_client = is_client
         self.c = c
+        # Only the active peer role needs a handshake context.
         self.cx = cx
         self.sx = sx
+
+    def _client_context(self) -> ClientCtx:
+        ctx = self.cx
+        if ctx is None:
+            raise TlsError(ALERT_INTERNAL_ERROR, "missing client context")
+        return ctx
+
+    def _server_context(self) -> ServerCtx:
+        ctx = self.sx
+        if ctx is None:
+            raise TlsError(ALERT_INTERNAL_ERROR, "missing server context")
+        return ctx
 
     # ---- input ------------------------------------------------------------------------------
 
@@ -137,14 +150,14 @@ class Connection:
                     c.send_key_update(False)
                 return
             if self.is_client:
-                client_post_handshake(c, self.cx, htype, body)
+                client_post_handshake(c, self._client_context(), htype, body)
             else:
-                server_post_handshake(c, self.sx, htype, body)
+                server_post_handshake(c, self._server_context(), htype, body)
             return
         if self.is_client:
-            client_handshake_message(c, self.cx, htype, body, raw)
+            client_handshake_message(c, self._client_context(), htype, body, raw)
         else:
-            server_handshake_message(c, self.sx, htype, body, raw)
+            server_handshake_message(c, self._server_context(), htype, body, raw)
 
     # ---- output -----------------------------------------------------------------------------
 
@@ -232,8 +245,8 @@ class Connection:
     def server_name(self) -> str:
         """The SNI the client sent (server side) or asked for (client side)."""
         if self.is_client:
-            return self.cx.cfg.server_name
-        return self.sx.sni
+            return self._client_context().cfg.server_name
+        return self._server_context().sni
 
     def peer_certificates(self) -> list[list[int]]:
         """DER certificates the peer presented (leaf first), empty when none."""
@@ -270,9 +283,8 @@ def new_client(cfg: ClientConfig) -> Connection:
         e = cfg.test_entropy
     c: Conn = Conn(True, e)
     x: ClientCtx = ClientCtx(cfg)
-    s: ServerCtx = ServerCtx(ServerConfig())
     client_start(c, x)
-    return Connection(True, c, x, s)
+    return Connection(True, c, x, None)
 
 def new_server(cfg: ServerConfig) -> Connection:
     """Create a server connection waiting for a ClientHello."""
@@ -284,7 +296,6 @@ def new_server(cfg: ServerConfig) -> Connection:
     c: Conn = Conn(False, e)
     c.now_ms = cfg.now_ms
     c.state = ST_S_WAIT_CH
-    x: ClientCtx = ClientCtx(ClientConfig(""))
     s: ServerCtx = ServerCtx(cfg)
-    return Connection(False, c, x, s)
+    return Connection(False, c, None, s)
 
