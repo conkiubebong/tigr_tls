@@ -11,16 +11,16 @@ Set-Location $root
 $mods = Ensure-Deps $root $Target $Daomai
 Ensure-Fixtures $root
 $paths = Get-PathArgs $root $Target $mods
-$isLinux = $Target -like 'linux*'
+$linuxTarget = $Target -like 'linux*'
 $out = Join-Path $root "work\bin\$Target"
 New-Item -ItemType Directory -Force $out | Out-Null
 $failed = 0
 foreach ($t in 'test_rfc8448', 'test_handshake', 'test_protocol', 'test_webpki', 'test_fuzz') {
-    $exe = Join-Path $out ($t + $(if ($isLinux) { '' } else { '.exe' }))
+    $exe = Join-Path $out ($t + $(if ($linuxTarget) { '' } else { '.exe' }))
     Write-Host "== $t ($Target)"
     & $Daomai build "tests/$t.tg" @paths --target $Target --release -o $exe
     if ($LASTEXITCODE -ne 0) { $failed++; continue }
-    if ($isLinux) {
+    if ($linuxTarget) {
         $rootWsl = '/mnt/' + $root.Substring(0, 1).ToLower() + ($root.Substring(2) -replace '\\', '/')
         & wsl.exe -d Debian --cd $rootWsl -- "./work/bin/$Target/$t"
     } else {
@@ -31,7 +31,7 @@ foreach ($t in 'test_rfc8448', 'test_handshake', 'test_protocol', 'test_webpki',
 if ($Interop) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'interop\build.ps1') -Target $Target -Daomai $Daomai
     if ($LASTEXITCODE -ne 0) { $failed++ } else {
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'interop\run_interop.ps1') -Platform $(if ($isLinux) { 'linux' } else { 'windows' })
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'interop\run_interop.ps1') -Platform $(if ($linuxTarget) { 'linux' } else { 'windows' })
         if ($LASTEXITCODE -ne 0) { $failed++ }
     }
 }

@@ -14,3 +14,5 @@ permissions:
 jobs:
   module:
     uses: conkiubebong/Tigr/.github/workflows/module-release.yml@main
+    with:
+      daomai-release: v0.2.37   # tls/ uses `T | None`, which v0.2.12 cannot parse
