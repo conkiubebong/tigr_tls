@@ -14,7 +14,7 @@
     "certificate",
     "secure socket"
   ],
-  "latest": "v0.2.1",
+  "latest": "v0.3.0",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr-tls/releases/download/v0.1.0/tigr-tls-v0.1.0.zip",
@@ -70,6 +70,24 @@
       "url": "https://github.com/conkiubebong/tigr_tls/releases/download/v0.2.1/tigr_tls-v0.2.1.zip",
       "sha256": "0fcac045871600e7b0098f4a96ee073bd385e7128893f206dedb3f2d4dcdf1e6",
       "date": "2026-12-24",
+      "dependencies": {
+        "tigr_aead": "v0.2.0",
+        "tigr_asn1": "v0.2.0",
+        "tigr_ed25519": "v0.2.0",
+        "tigr_hmac": "v0.2.0",
+        "tigr_net": "v0.3.0",
+        "tigr_p256": "v0.2.0",
+        "tigr_p384": "v0.1.0",
+        "tigr_rsa": "v0.1.0",
+        "tigr_sha256": "v0.4.0",
+        "tigr_x25519": "v0.2.0",
+        "tigr_x509": "v0.2.0"
+      }
+    },
+    "v0.3.0": {
+      "url": "https://github.com/conkiubebong/tigr_tls/releases/download/v0.3.0/tigr_tls-v0.3.0.zip",
+      "sha256": "6f56e1537f513937a1a4e5e91c5d7e3157adc30144f0f57357e33236a01996f7",
+      "date": "2026-12-29",
       "dependencies": {
         "tigr_aead": "v0.2.0",
         "tigr_asn1": "v0.2.0",
