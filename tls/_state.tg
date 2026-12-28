@@ -118,6 +118,9 @@ class Conn:
         self.reader: RecordReader = RecordReader()
         self.writer: RecordWriter = RecordWriter()
         self.out: list[int] = []
+        self.quic_out: list[list[int]] = []
+        self.quic_out_levels: list[int] = []
+        self.quic_last_level = -1
         self.hs_in: list[int] = []
         self.hs_in_pos = 0
         self.hs_out: list[int] = []
@@ -153,6 +156,7 @@ class Conn:
         self.records_since_update = 0
         self.key_update_limit = 4194304
         self.read_epoch = 0
+        self.quic_mode = False
 
     def th(self) -> list[int]:
         return hash_bytes(self.hash_name, self.transcript)
@@ -181,10 +185,19 @@ class Conn:
     def flush_hs(self, legacy_version: int) -> None:
         if len(self.hs_out) == 0:
             return
-        self.out.extend(self.writer.write(CT_HANDSHAKE, self.hs_out, legacy_version))
+        if self.quic_mode:
+            self.quic_out.append(self.hs_out[0:len(self.hs_out)])
+            if self.writer.state.active:
+                self.quic_out_levels.append(1)
+            else:
+                self.quic_out_levels.append(0)
+        else:
+            self.out.extend(self.writer.write(CT_HANDSHAKE, self.hs_out, legacy_version))
         self.hs_out = []
 
     def send_ccs(self) -> None:
+        if self.quic_mode:
+            return
         if self.ccs_sent:
             return
         self.ccs_sent = True

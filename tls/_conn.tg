@@ -53,6 +53,22 @@ class Connection:
             return False
         return True
 
+    def feed_quic_crypto(self, data: list[int]) -> bool:
+        """Feed raw TLS handshake messages carried by QUIC CRYPTO frames."""
+        c: Conn = self.c
+        if not c.quic_mode or c.failed:
+            return False
+        try:
+            append_all(c.hs_in, data)
+            self._messages()
+        except TlsError as e:
+            self._fail(e.alert, e.msg, False)
+            return False
+        except Exception as ge:
+            self._fail(ALERT_INTERNAL_ERROR, "internal error while processing QUIC crypto", False)
+            return False
+        return not c.failed
+
     def _fail(self, alert: int, msg: str, send: bool) -> None:
         c: Conn = self.c
         if c.failed:
@@ -164,6 +180,21 @@ class Connection:
     def take_output(self) -> list[int]:
         """The bytes to send to the peer since the last call."""
         return self.c.take_output()
+
+    def take_quic_crypto(self) -> list[int]:
+        """Take raw TLS handshake bytes for placement in QUIC CRYPTO frames."""
+        if len(self.c.quic_out) == 0: return []
+        self.c.quic_last_level = -1
+        if len(self.c.quic_out_levels) > 0:
+            self.c.quic_last_level = self.c.quic_out_levels[0]
+            self.c.quic_out_levels = self.c.quic_out_levels[1:]
+        out: list[int] = self.c.quic_out[0]
+        self.c.quic_out = self.c.quic_out[1:]
+        return out
+
+    def last_quic_crypto_level(self) -> int:
+        """Encryption level of the most recently taken batch: 0 Initial, 1 Handshake."""
+        return self.c.quic_last_level
 
     def has_output(self) -> bool:
         return len(self.c.out) > 0
@@ -286,6 +317,16 @@ def new_client(cfg: ClientConfig) -> Connection:
     client_start(c, x)
     return Connection(True, c, x, None)
 
+def new_client_quic(cfg: ClientConfig) -> Connection:
+    """Start a TLS client whose handshake bytes are raw QUIC CRYPTO payloads."""
+    e: Entropy = Entropy(cfg.seed)
+    if cfg.use_test_entropy:
+        e = cfg.test_entropy
+    c: Conn = Conn(True, e); c.quic_mode = True
+    x: ClientCtx = ClientCtx(cfg)
+    client_start(c, x)
+    return Connection(True, c, x, None)
+
 def new_server(cfg: ServerConfig) -> Connection:
     """Create a server connection waiting for a ClientHello."""
     if len(cfg.certs) == 0:
@@ -299,3 +340,14 @@ def new_server(cfg: ServerConfig) -> Connection:
     s: ServerCtx = ServerCtx(cfg)
     return Connection(False, c, None, s)
 
+def new_server_quic(cfg: ServerConfig) -> Connection:
+    """Create a TLS server whose handshake bytes are raw QUIC CRYPTO payloads."""
+    if len(cfg.certs) == 0:
+        raise TlsError(ALERT_INTERNAL_ERROR, "no server certificate configured")
+    e: Entropy = Entropy(cfg.seed)
+    if cfg.use_test_entropy:
+        e = cfg.test_entropy
+    c: Conn = Conn(False, e); c.quic_mode = True
+    c.now_ms = cfg.now_ms; c.state = ST_S_WAIT_CH
+    s: ServerCtx = ServerCtx(cfg)
+    return Connection(False, c, None, s)

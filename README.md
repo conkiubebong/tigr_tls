@@ -55,6 +55,10 @@ main()
 
 Build natively (`daomai build --release`): under `daomai run` the cryptography is far too slow.
 
+## QUIC CRYPTO mode
+
+`new_client_quic` and `new_server_quic` run the same handshake as raw message batches for a QUIC stack; see [tls/docs/quic.md](tls/docs/quic.md).
+
 ## Quick start
 
 A client and a server in one process, with no sockets. Randomness and the clock come from `tigr_win32`, so this program is for Windows.

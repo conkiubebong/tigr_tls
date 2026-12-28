@@ -479,6 +479,9 @@ def _process_client_cv(c: Conn, s: ServerCtx, body: list[int], raw: list[int]) -
 
 def send_tickets(c: Conn, s: ServerCtx) -> None:
     cfg: ServerConfig = s.cfg
+    # QUIC carries no TLS records, and this mode does not offer resumption yet.
+    if c.quic_mode:
+        return
     if cfg.tickets <= 0 or (len(cfg.ticket_keys) == 0 and len(cfg.test_ticket) == 0):
         return
     i = 0

@@ -1,0 +1,63 @@
+# QUIC CRYPTO mode: the handshake as raw message batches, with no TLS records.
+import sys
+from support import Checker
+from harness import *
+from tls import new_client, new_server, new_client_quic, new_server_quic
+
+c = Checker()
+
+def exchange(cl, sv) -> list[int]:
+    """Carry batches both ways until neither side has one; the levels the server sent at."""
+    levels: list[int] = []
+    for turn in range(10):
+        moved = False
+        out: list[int] = cl.take_quic_crypto()
+        if len(out) > 0:
+            moved = True
+            sv.feed_quic_crypto(out)
+        back: list[int] = sv.take_quic_crypto()
+        if len(back) > 0:
+            moved = True
+            levels.append(sv.last_quic_crypto_level())
+            cl.feed_quic_crypto(back)
+        if not moved:
+            break
+    return levels
+
+def full(name: str, chain: str, root: str, tag: int) -> None:
+    cl = new_client_quic(client_config("localhost", root, tag + 1))
+    sv = new_server_quic(server_config(chain, chain, tag))
+    c.check(name + " no records before", not cl.has_output())
+    levels: list[int] = exchange(cl, sv)
+    if cl.has_failed():
+        print(name + " client: " + cl.error_message())
+    if sv.has_failed():
+        print(name + " server: " + sv.error_message())
+    c.check(name + " client done", cl.is_handshake_complete())
+    c.check(name + " server done", sv.is_handshake_complete())
+    c.check(name + " no record output", not cl.has_output() and not sv.has_output())
+    c.check(name + " levels " + str(levels), len(levels) >= 2 and levels[0] == 0 and levels[1] == 1)
+    a = cl.traffic_secrets()
+    b = sv.traffic_secrets()
+    c.check(name + " same secrets", len(a) == 4 and a == b and len(a[2]) > 0)
+
+def refused(name: str, chain: str, root: str, tag: int) -> None:
+    cl = new_client_quic(client_config("localhost", root, tag + 1))
+    sv = new_server_quic(server_config(chain, chain, tag))
+    exchange(cl, sv)
+    c.check(name + " client failed", cl.has_failed())
+    c.check(name + " not complete", not cl.is_handshake_complete())
+
+# The byte-stream side refuses the QUIC calls.
+plain = new_server(server_config("server_p256", "server_p256", 41))
+c.check("record mode ignores CRYPTO bytes", not plain.feed_quic_crypto([1, 0, 0, 0]))
+c.check("record mode has no batches", len(plain.take_quic_crypto()) == 0)
+
+full("p256", "server_p256", "ca_p256", 1)
+full("ed25519", "server_ed25519", "ca_ed25519", 3)
+refused("untrusted", "untrusted_p256", "ca_p256", 25)
+
+bad = new_server_quic(server_config("server_p256", "server_p256", 51))
+c.check("garbage fails the server", not bad.feed_quic_crypto([99, 0, 0, 2, 1, 1]) and bad.has_failed())
+
+sys.exit(c.finish())

@@ -152,6 +152,11 @@ def _build_client_hello(c: Conn, x: ClientCtx, second: bool) -> list[int]:
     if len(cfg.alpn) > 0:
         exts.extend(alpn_extension(cfg.alpn))
         x.offered_exts.append(EXT_ALPN)
+    # RFC 9001: QUIC TLS must offer transport parameters in ClientHello so
+    # the server's extension 57 is legal in EncryptedExtensions.
+    if c.quic_mode:
+        exts.extend(extension(EXT_QUIC_TRANSPORT_PARAMETERS, []))
+        x.offered_exts.append(EXT_QUIC_TRANSPORT_PARAMETERS)
     if second and len(x.cookie) > 0:
         ck: list[int] = []
         put_vec16(ck, x.cookie)

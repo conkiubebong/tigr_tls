@@ -22,5 +22,5 @@ from ._msgs import GROUP_X25519, GROUP_SECP256R1, SIG_ED25519, SIG_ECDSA_SECP256
 from ._roots import system_roots, load_roots_pem
 from ._sig import PrivateKey, ed25519_key, p256_key, load_private_key_pem, KEY_ED25519, KEY_P256
 from ._state import ClientConfig, ServerConfig, ServerCert, Session
-from ._conn import Connection, new_client, new_server
+from ._conn import Connection, new_client, new_server, new_client_quic, new_server_quic
 from ._rand import scripted_entropy, Entropy

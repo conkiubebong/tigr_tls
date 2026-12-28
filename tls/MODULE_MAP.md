@@ -12,6 +12,7 @@
 | Start a client or server connection | `new_client(ClientConfig)`, `new_server(ServerConfig)` -> `Connection` | `tls/_conn.tg` |
 | Feed bytes, take bytes, read and write plaintext | `Connection.feed`, `take_output`, `write`, `read`, `close`, `key_update` | `tls/_conn.tg` |
 | Connection state | `is_handshake_complete`, `has_failed`, `error_message`, `error_alert`, `received_alert`, `alpn_protocol`, `cipher_suite`, `key_exchange_group`, `did_resume`, `peer_certificates`, `server_name`, `export_keying_material`, `take_sessions` | `tls/_conn.tg` |
+| QUIC CRYPTO mode (raw handshake batches, no records) | `new_client_quic`, `new_server_quic`, `Connection.feed_quic_crypto`, `take_quic_crypto`, `last_quic_crypto_level`, `traffic_secrets` | `tls/_conn.tg` |
 | Client settings: trust store, pins, ALPN, suites, groups, resumption sessions, client certificate | `ClientConfig` | `tls/_state.tg` |
 | Server settings: certificates, ALPN, suites, groups, tickets, client authentication | `ServerConfig`, `ServerCert`, `Session` | `tls/_state.tg` |
 | System trust store and PEM bundles | `system_roots`, `load_roots_pem` | `tls/_roots.tg` |
