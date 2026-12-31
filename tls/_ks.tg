@@ -67,7 +67,10 @@ def extract(hash_name: str, salt: list[int], ikm: list[int]) -> list[int]:
 
 def finished_verify_data(hash_name: str, base_secret: list[int], transcript_hash: list[int]) -> list[int]:
     fk: list[int] = hkdf_expand_label(hash_name, base_secret, "finished", [], hash_len(hash_name))
-    return Hmac(hash_name, fk).mac(transcript_hash)
+    # Keep the Hmac in a local: DaoMai (0.2.71) never frees a temporary receiver
+    # that holds class fields, so `Hmac(..).mac(..)` leaks on every handshake.
+    keyed = Hmac(hash_name, fk)
+    return keyed.mac(transcript_hash)
 
 def verify_data_ok(hash_name: str, base_secret: list[int], transcript_hash: list[int], got: list[int]) -> bool:
     want: list[int] = finished_verify_data(hash_name, base_secret, transcript_hash)
